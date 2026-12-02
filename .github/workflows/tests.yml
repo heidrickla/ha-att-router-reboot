@@ -6,7 +6,8 @@ on:
   workflow_dispatch:
 
 # Nothing here writes to the repo, publishes, or comments on a PR.
-permissions: {}
+permissions:
+  contents: read
 
 # A Gitea mirror also reads .github/workflows, so every job here is gated to
 # GitHub. Elsewhere these skip instantly and .gitea/workflows/validate.yml is
