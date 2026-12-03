@@ -1,0 +1,23 @@
+# The checks `ship land` runs on the staged tree. They need `python` on PATH
+# to be an environment with ruff, mypy and pytest-homeassistant-custom-component
+# installed (the versions the CI workflows pin).
+
+[[gate]]
+name = "lint"
+command = ["python", "-m", "ruff", "check", "."]
+
+[[gate]]
+name = "format"
+command = ["python", "-m", "ruff", "format", "--check", "."]
+
+[[gate]]
+name = "validate"
+command = ["python", "tools/validate_local.py"]
+
+[[gate]]
+name = "mypy"
+command = ["python", "-m", "mypy", "custom_components/att_router_reboot"]
+
+[[gate]]
+name = "pytest"
+command = ["python", "-m", "pytest", "tests", "-q", "-p", "no:cacheprovider", "--cov=custom_components/att_router_reboot", "--cov-report=term", "--cov-fail-under=95"]
