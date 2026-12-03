@@ -147,7 +147,8 @@ rules:
 
       No SSDP, no UPnP, no mDNS: there is no matcher that could be written
       that would not be a guess claiming other vendors' routers. The user adds
-      the gateway by address, which the README's Discovery section explains.
+      the gateway by address, which the Discovery section of
+      docs/configuration.md explains.
   discovery-update-info:
     status: exempt
     comment: |
