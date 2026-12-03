@@ -52,7 +52,6 @@ The action and the Reboot button are for administrators. A signed-in user who is
 |---|---|---|
 | BGW320-500 | 6.35.8 | The parser and the login are built against pages recorded from this unit. |
 | BGW320-505 | 6.40.4 | Same web interface as the BGW320-500. Reported working on 6.40.4 under Home Assistant 2026.11.1. |
-| BGW210-700 | any | Same web interface family (`sysinfo.ha`, `broadbandstatistics.ha`, `restart.ha`). |
 
 The gateway must serve its web interface over HTTPS on its LAN address, which every BGW does by default. If another model reads differently, open an issue with the debug log.
 
@@ -226,7 +225,7 @@ Download diagnostics from the device page for a report with the access code, hos
 
 ## Quality scale
 
-Built to Home Assistant's Integration Quality Scale, rule by rule, in `custom_components/att_router_reboot/quality_scale.yaml`. Every rule is listed; no rule is `todo`. `discovery` and `discovery-update-info` are `exempt` on the measurement under Discovery - the rule allows it for a device that cannot be discovered. The badge itself is only awarded to core integrations, so the manifest claims no tier.
+Built to Home Assistant's Integration Quality Scale, rule by rule, in `custom_components/att_router_reboot/quality_scale.yaml`. Every rule is listed; no rule is `todo`. Seven are `exempt`, each with its reason in the file: `docs-conditions` and `docs-triggers` (the integration has none), `dynamic-devices` and `stale-devices` (one fixed device), `entity-disabled-by-default` (every entity is useful enabled), and `discovery` and `discovery-update-info`, which the measurement under Discovery supports - the rule allows it for a device that cannot be discovered. The badge itself is only awarded to core integrations, so the manifest claims no tier.
 
 `CHANGELOG.md` records what changed in each version.
 
