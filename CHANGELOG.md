@@ -4,6 +4,13 @@ All notable changes to this integration are recorded here, newest first. The for
 
 The newest version below is the version in `manifest.json` and in `const.VERSION`. HACS installs the tagged release rather than the default branch.
 
+## [0.5.1] - 2026-12-03
+
+### Changed
+
+- The three README screenshots are retaken, and the README's supported-devices table and quality-scale paragraph now match what the repository shows: the BGW210-700 row, which no recorded page backed, is gone, and all seven exempt quality-scale rules are named.
+- `gates.toml` lists the lint, format, validation, type-check and test gates the repository's checks run.
+
 ## [0.5.0] - 2026-11-16
 
 ### Added
