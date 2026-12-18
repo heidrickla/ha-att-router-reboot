@@ -1,6 +1,6 @@
 # AT&T Router Reboot for Home Assistant
 
-Reboot an AT&T residential gateway from Home Assistant on demand or on a schedule, and watch its uptime and broadband statistics, over your local network with no AT&T account or cloud.
+Reboot an AT&T residential gateway from Home Assistant on demand or on a schedule, and watch its uptime, broadband statistics and per-port LAN and Wi-Fi traffic, over your local network with no AT&T account or cloud.
 
 ![The AT&T Gateway device page with the reboot button and line counters](docs/images/device.png)
 
@@ -40,6 +40,7 @@ After setup, Configure offers:
 - Schedule: Off, Daily or Weekly automatic reboot; default Off.
 - Time of day: when a scheduled reboot runs; default 04:00:00.
 - Day of week: for a weekly schedule; default Sunday.
+- Home network statistics: data and throughput sensors for each LAN port and Wi-Fi band; default off, because the gateway takes about 12 seconds to build that page.
 
 A scheduled reboot is skipped when the gateway has been up for less than 30 minutes. Reconfigure changes the address, the access code or the certificate check. One gateway per Home Assistant instance.
 
@@ -56,6 +57,9 @@ A scheduled reboot is skipped when the gateway has been up for less than 30 minu
 | sensor | Line rate | The broadband link speed in Mbit/s. |
 | sensor | Downstream data, Upstream data | IPv4 byte counters in GB. |
 | sensor | Receive errors, Transmit errors | IPv4 error counters. |
+| sensor | LAN port 1-4 data received, data sent | Each LAN port's byte counters, for long-term statistics (option). |
+| sensor | LAN port 1-4 receive throughput, send throughput | Each LAN port's average Mbit/s since the previous poll (option). |
+| sensor | Wi-Fi 2.4 GHz and 5 GHz data received, data sent, receive throughput, send throughput | The same for each Wi-Fi band (option). |
 | action | `att_router_reboot.reboot` | Reboots the gateway now, like the button (admin). |
 | repair | The scheduled gateway reboot failed | Raised when a scheduled reboot fails; clears on the next successful reboot. |
 

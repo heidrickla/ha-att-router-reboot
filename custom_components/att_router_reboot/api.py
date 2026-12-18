@@ -26,8 +26,8 @@ from typing import override
 
 import aiohttp
 
-from .models import BroadbandStats, SysInfo
-from .parse import parse_broadband, parse_model, parse_uptime
+from .models import BroadbandStats, LanStats, SysInfo
+from .parse import parse_broadband, parse_lan, parse_model, parse_uptime
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -168,6 +168,14 @@ class AttRouterClient:
     async def async_get_broadband(self) -> BroadbandStats:
         """WAN status and IPv4 counters. No login required."""
         return parse_broadband(await self._get("/cgi-bin/broadbandstatistics.ha"))
+
+    async def async_get_lan(self) -> LanStats:
+        """LAN port and Wi-Fi band counters. No login required.
+
+        The gateway takes about 12 seconds to build this page (measured on a
+        BGW320-500, 6.35.8), which is why it is read only when the options ask.
+        """
+        return parse_lan(await self._get("/cgi-bin/lanstatistics.ha"))
 
     async def _restart_form(self) -> _FormParser:
         """Fetch restart.ha and insist on the authenticated restart form.

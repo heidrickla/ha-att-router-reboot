@@ -4,6 +4,12 @@ All notable changes to this integration are recorded here, newest first. The for
 
 The newest version below is the version in `manifest.json` and in `const.VERSION`. HACS installs the tagged release rather than the default branch.
 
+## [Unreleased]
+
+### Added
+
+- LAN port and Wi-Fi band sensors, behind a new Home network statistics option (off by default): data received and sent for LAN ports 1-4 and the 2.4 GHz and 5 GHz bands, with the total-increasing state class for long-term statistics, and the receive and send throughput of each in Mbit/s, worked out across the gateway's 4 GiB counter wrap and held back after a gateway reboot. Requested in issue #3.
+
 ## [0.5.1] - 2026-12-03
 
 ### Changed

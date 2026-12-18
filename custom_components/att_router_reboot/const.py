@@ -44,6 +44,15 @@ WEEKDAYS = [
     "sunday",
 ]
 
+# Options: LAN port and Wi-Fi band counters from the home network statistics
+# page. Off by default: the gateway takes about 12 seconds to build that page,
+# against a fraction of a second for the status pages read on every poll.
+CONF_LAN_STATISTICS = "lan_statistics"
+DEFAULT_LAN_STATISTICS = False
+LAN_PORTS = (1, 2, 3, 4)
+# Entity key suffix and the band name shown in the entity's name.
+WIFI_BANDS = {"2_4ghz": "2.4 GHz", "5ghz": "5 GHz"}
+
 DEFAULT_SCHEDULE = SCHEDULE_OFF
 DEFAULT_SCHEDULE_TIME = "04:00:00"
 DEFAULT_SCHEDULE_WEEKDAY = "sunday"

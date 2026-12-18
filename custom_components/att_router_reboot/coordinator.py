@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Awaitable, Callable
+from time import monotonic
 from typing import override
 
 from homeassistant.config_entries import ConfigEntry
@@ -18,12 +20,52 @@ from .api import (
     AttRouterConnectionError,
     AttRouterError,
 )
-from .const import DOMAIN, ISSUE_SCHEDULED_REBOOT_FAILED, SCAN_INTERVAL
-from .models import GatewayData, SysInfo
+from .const import (
+    CONF_LAN_STATISTICS,
+    DEFAULT_LAN_STATISTICS,
+    DOMAIN,
+    ISSUE_SCHEDULED_REBOOT_FAILED,
+    SCAN_INTERVAL,
+)
+from .models import (
+    BroadbandStats,
+    GatewayData,
+    LanStats,
+    PortStats,
+    SysInfo,
+    WifiBandStats,
+)
+from .throughput import megabits_per_second
 
 _LOGGER = logging.getLogger(__name__)
 
 type AttRouterConfigEntry = ConfigEntry[AttRouterCoordinator]
+
+
+class _StatisticsPage:
+    """A page read on each poll that may fail without failing the poll.
+
+    Uptime is what the reboot logic and the schedule guard depend on; the
+    statistics pages are a bonus. A lost page is logged once when it goes
+    and once when it is back.
+    """
+
+    def __init__(self, name: str) -> None:
+        self._name = name
+        self._available = True
+
+    async def read[T](self, fetch: Callable[[], Awaitable[T]]) -> T | None:
+        try:
+            value = await fetch()
+        except AttRouterError as err:
+            if self._available:
+                _LOGGER.info("%s are unavailable: %s", self._name, err)
+                self._available = False
+            return None
+        if not self._available:
+            _LOGGER.info("%s are available again", self._name)
+            self._available = True
+        return value
 
 
 class AttRouterCoordinator(DataUpdateCoordinator[GatewayData]):
@@ -51,8 +93,15 @@ class AttRouterCoordinator(DataUpdateCoordinator[GatewayData]):
         )
         self.client = client
         self.model_info: dict[str, str] = {}
-        self._broadband_available = True
         self._last_uptime: int | None = None
+        self._broadband = _StatisticsPage("Broadband statistics")
+        self._lan = _StatisticsPage("Home network statistics")
+        self.lan_enabled: bool = entry.options.get(
+            CONF_LAN_STATISTICS, DEFAULT_LAN_STATISTICS
+        )
+        # The previous home network read: when it was taken, the uptime then,
+        # and its counters, for the throughput sensors.
+        self._lan_last: tuple[float, int, LanStats] | None = None
 
     @override
     async def _async_setup(self) -> None:
@@ -82,23 +131,50 @@ class AttRouterCoordinator(DataUpdateCoordinator[GatewayData]):
             ) from err
 
         self._refresh_device_info(sysinfo)
-        uptime = sysinfo.uptime
-        firmware = sysinfo.info.get("firmware")
+        broadband = await self._broadband.read(self.client.async_get_broadband)
+        lan = (
+            await self._lan.read(self.client.async_get_lan)
+            if self.lan_enabled
+            else None
+        )
+        return GatewayData(
+            uptime=sysinfo.uptime,
+            firmware=sysinfo.info.get("firmware"),
+            broadband=broadband or BroadbandStats(),
+            broadband_read=broadband is not None,
+            home_network=lan,
+            lan_rates=self._lan_rates(lan, sysinfo.uptime),
+        )
 
-        # Broadband stats are a bonus, not a reason to fail the whole poll:
-        # uptime is what the reboot logic and the schedule guard depend on.
-        # Logged once when the page is lost and once when it is back.
-        try:
-            broadband = await self.client.async_get_broadband()
-        except AttRouterError as err:
-            if self._broadband_available:
-                _LOGGER.info("Broadband statistics are unavailable: %s", err)
-                self._broadband_available = False
-            return GatewayData(uptime=uptime, firmware=firmware, broadband_read=False)
-        if not self._broadband_available:
-            _LOGGER.info("Broadband statistics are available again")
-            self._broadband_available = True
-        return GatewayData(uptime=uptime, firmware=firmware, broadband=broadband)
+    def _lan_rates(self, lan: LanStats | None, uptime: int) -> dict[str, float | None]:
+        """Mbit/s per counter since the previous read of the home network page.
+
+        Nothing on the first read, after a missed read, or when the uptime
+        went backwards: the gateway rebooted and its counters started over.
+        """
+        now = monotonic()
+        last, self._lan_last = self._lan_last, (now, uptime, lan) if lan else None
+        if lan is None or last is None or uptime < last[1]:
+            return {}
+        seconds = now - last[0]
+        rates: dict[str, float | None] = {}
+        for number, port in lan.ports.items():
+            before = last[2].ports.get(number, PortStats())
+            rates[f"lan_port_{number}_rx_rate"] = megabits_per_second(
+                before.rx_bytes, port.rx_bytes, seconds
+            )
+            rates[f"lan_port_{number}_tx_rate"] = megabits_per_second(
+                before.tx_bytes, port.tx_bytes, seconds
+            )
+        for band, stats in lan.wifi.items():
+            earlier = last[2].wifi.get(band, WifiBandStats())
+            rates[f"wifi_{band}_rx_rate"] = megabits_per_second(
+                earlier.rx_bytes, stats.rx_bytes, seconds
+            )
+            rates[f"wifi_{band}_tx_rate"] = megabits_per_second(
+                earlier.tx_bytes, stats.tx_bytes, seconds
+            )
+        return rates
 
     def _refresh_device_info(self, sysinfo: SysInfo) -> None:
         """Keep the device page's firmware current after a gateway update.

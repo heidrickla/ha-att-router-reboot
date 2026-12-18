@@ -61,6 +61,7 @@ The last setup step offers these, and Settings -> Devices & services -> AT&T Rou
 | Schedule | Off | `Off`, `Daily` or `Weekly`. Off leaves rebooting entirely to the button, the action and your own automations. |
 | Time of day | 04:00:00 | Local time at which a scheduled reboot runs. Ignored when the schedule is off. |
 | Day of week | Sunday | Used only by a weekly schedule. |
+| Home network statistics | Off | Adds data and throughput sensors for each LAN port and Wi-Fi band. Only under Configure, not at setup. Each poll then also reads the gateway's home network statistics page, which takes it about 12 seconds; see [Home network statistics](reference.md#home-network-statistics). |
 
 A scheduled reboot is skipped when the gateway has been up for less than 30 minutes. That stops a schedule firing right after a manual reboot, or a gateway stuck in a restart loop, from power-cycling the one device the house depends on for internet. The skip is logged at info.
 

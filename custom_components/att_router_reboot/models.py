@@ -33,6 +33,48 @@ class BroadbandStats:
 
 
 @dataclass
+class PortStats:
+    """One LAN Ethernet port's column of the home network statistics page.
+
+    The byte counters are the gateway's own and wrap: on a BGW320-500 they
+    read far fewer bytes than the packet counts allow, so they are taken as
+    32-bit counters (see throughput.py).
+    """
+
+    state: str | None = None
+    speed_bps: int | None = None
+    rx_bytes: int | None = None
+    tx_bytes: int | None = None
+    rx_packets: int | None = None
+    tx_packets: int | None = None
+    rx_errors: int | None = None
+    tx_errors: int | None = None
+    rx_dropped: int | None = None
+    tx_dropped: int | None = None
+
+
+@dataclass
+class WifiBandStats:
+    """One Wi-Fi band's column of the home network statistics page."""
+
+    rx_bytes: int | None = None
+    tx_bytes: int | None = None
+    rx_packets: int | None = None
+    tx_packets: int | None = None
+    rx_errors: int | None = None
+    tx_errors: int | None = None
+
+
+@dataclass
+class LanStats:
+    """The home network statistics page: LAN ports by number, Wi-Fi by band."""
+
+    ports: dict[int, PortStats] = field(default_factory=dict)
+    # Keyed "2_4ghz" and "5ghz", the entity key suffixes.
+    wifi: dict[str, WifiBandStats] = field(default_factory=dict)
+
+
+@dataclass
 class SysInfo:
     """The system information page, parsed: uptime plus the identity fields."""
 
@@ -53,6 +95,13 @@ class GatewayData:
     # False when the broadband page could not be read on this poll; the
     # broadband entities are then unavailable rather than showing old values.
     broadband_read: bool = True
+    # None when home network statistics are off in the options, or the page
+    # could not be read on this poll; its entities are then unavailable.
+    home_network: LanStats | None = None
+    # Average Mbit/s since the previous read of that page, by entity key
+    # (`lan_port_1_rx_rate`, `wifi_5ghz_tx_rate`...); empty on the first read
+    # and after the gateway rebooted.
+    lan_rates: dict[str, float | None] = field(default_factory=dict)
 
 
 def gateway_identity(info: Mapping[str, str]) -> str | None:

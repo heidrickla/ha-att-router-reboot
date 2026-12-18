@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-from .models import BroadbandStats
+from .models import BroadbandStats, LanStats, PortStats, WifiBandStats
 
 
 def _cells(html: str) -> list[str]:
@@ -111,3 +111,85 @@ def parse_broadband(html: str) -> BroadbandStats:
         rx_errors=_int_after(ipv4_cells, "Receive Errors"),
         tx_errors=_int_after(ipv4_cells, "Transmit Errors"),
     )
+
+
+def _table(html: str, heading: str) -> tuple[list[str], dict[str, list[str]]]:
+    """The table under an `<h2>` heading: its column names and its rows by label.
+
+    The page lays each statistic out as a row whose first cell is the label
+    and whose other cells are one value per column (port or band). The
+    section ends at the next heading, so the help text below, which repeats
+    the labels, is never read.
+    """
+    match = re.search(
+        rf"<h2>\s*{re.escape(heading)}\s*</h2>(.*?)(?=<h2>|$)",
+        html,
+        re.IGNORECASE | re.DOTALL,
+    )
+    if not match:
+        return [], {}
+    columns: list[str] = []
+    rows: dict[str, list[str]] = {}
+    for row in re.findall(r"<tr\b.*?</tr>", match.group(1), re.IGNORECASE | re.DOTALL):
+        cells = [
+            " ".join(_cells(cell))
+            for cell in re.findall(
+                r"<t[hd]\b[^>]*>(.*?)</t[hd]>", row, re.IGNORECASE | re.DOTALL
+            )
+        ]
+        if not cells:
+            continue
+        if not columns:
+            columns = cells[1:]
+        elif cells[0]:
+            rows.setdefault(cells[0], cells[1:])
+    return columns, rows
+
+
+def _column_int(rows: dict[str, list[str]], label: str, index: int) -> int | None:
+    values = rows.get(label, [])
+    if index >= len(values):
+        return None
+    raw = values[index].strip()
+    return int(raw) if raw.isdecimal() else None
+
+
+def _column_str(rows: dict[str, list[str]], label: str, index: int) -> str | None:
+    values = rows.get(label, [])
+    return (values[index].strip() or None) if index < len(values) else None
+
+
+def parse_lan(html: str) -> LanStats:
+    """The home network statistics page (lanstatistics.ha): LAN ports, Wi-Fi bands."""
+    stats = LanStats()
+    columns, rows = _table(html, "LAN Ethernet Statistics")
+    for index, column in enumerate(columns):
+        port = re.fullmatch(r"Port\s+(\d+)", column)
+        if not port:
+            continue
+        stats.ports[int(port.group(1))] = PortStats(
+            state=_column_str(rows, "State", index),
+            speed_bps=_column_int(rows, "Transmit Speed", index),
+            rx_bytes=_column_int(rows, "Receive Bytes", index),
+            tx_bytes=_column_int(rows, "Transmit Bytes", index),
+            rx_packets=_column_int(rows, "Receive Packets", index),
+            tx_packets=_column_int(rows, "Transmit Packets", index),
+            rx_errors=_column_int(rows, "Receive Errors", index),
+            tx_errors=_column_int(rows, "Transmit Errors", index),
+            rx_dropped=_column_int(rows, "Receive Dropped", index),
+            tx_dropped=_column_int(rows, "Transmit Dropped", index),
+        )
+    columns, rows = _table(html, "Wi-Fi Network Statistics")
+    for index, column in enumerate(columns):
+        band = re.fullmatch(r"(2\.4|5|6)\s*GHz", column, re.IGNORECASE)
+        if not band:
+            continue
+        stats.wifi[band.group(1).replace(".", "_") + "ghz"] = WifiBandStats(
+            rx_bytes=_column_int(rows, "Receive Bytes", index),
+            tx_bytes=_column_int(rows, "Transmit Bytes", index),
+            rx_packets=_column_int(rows, "Receive Packets", index),
+            tx_packets=_column_int(rows, "Transmit Packets", index),
+            rx_errors=_column_int(rows, "Receive Error Packets", index),
+            tx_errors=_column_int(rows, "Transmit Error Packets", index),
+        )
+    return stats

@@ -21,7 +21,8 @@ from custom_components.att_router_reboot.const import (
     CONF_VERIFY_SSL,
     DOMAIN,
 )
-from custom_components.att_router_reboot.models import BroadbandStats, SysInfo
+from custom_components.att_router_reboot.models import BroadbandStats, LanStats, SysInfo
+from custom_components.att_router_reboot.parse import parse_lan
 
 HOST = "192.168.1.254"
 FIX = pathlib.Path(__file__).resolve().parent.parent / "fixtures"
@@ -47,6 +48,7 @@ CLIENT = "custom_components.att_router_reboot.api.AttRouterClient"
 SYSINFO = f"{CLIENT}.async_get_sysinfo"
 MODEL = f"{CLIENT}.async_get_model"
 BROADBAND = f"{CLIENT}.async_get_broadband"
+LAN = f"{CLIENT}.async_get_lan"
 REBOOT = f"{CLIENT}.async_reboot"
 
 
@@ -77,9 +79,14 @@ def broadband(up: bool = True) -> BroadbandStats:
     )
 
 
+def lan_stats() -> LanStats:
+    """The home network page of the BGW320-500 in tests/fixtures, parsed."""
+    return parse_lan((FIX / "lanstatistics.html").read_text(encoding="utf-8"))
+
+
 @dataclass
 class Gateway:
-    """The client's three read calls, mocked for the life of a test.
+    """The client's read calls, mocked for the life of a test.
 
     `uptime` and `firmware` feed the one system information read; set
     `firmware` to None to model a page that does not carry it.
@@ -88,6 +95,7 @@ class Gateway:
     uptime: AsyncMock
     model: AsyncMock
     broadband: AsyncMock
+    home_network: AsyncMock
     firmware: dict[str, str | None]
 
 
@@ -115,8 +123,15 @@ def gateway() -> Iterator[Gateway]:
         patch(SYSINFO, side_effect=read_sysinfo),
         patch(MODEL, return_value=dict(MODEL_INFO)) as model,
         patch(BROADBAND, return_value=broadband()) as stats,
+        patch(LAN, return_value=lan_stats()) as home_network,
     ):
-        yield Gateway(uptime=uptime, model=model, broadband=stats, firmware=firmware)
+        yield Gateway(
+            uptime=uptime,
+            model=model,
+            broadband=stats,
+            home_network=home_network,
+            firmware=firmware,
+        )
 
 
 @pytest.fixture

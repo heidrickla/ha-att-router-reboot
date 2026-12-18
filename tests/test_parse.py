@@ -14,6 +14,9 @@ import pathlib
 import sys
 import types
 
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 COMP = ROOT / "custom_components" / "att_router_reboot"
 FIX = ROOT / "tests" / "fixtures"
@@ -100,3 +103,93 @@ def test_broadband_degrades_to_none_on_unfamiliar_markup():
 def test_a_down_connection_reads_false_not_none():
     html = "<table><tr><td>Broadband Connection</td><td>Down</td></tr></table>"
     assert parse.parse_broadband(html).connection_up is False
+
+
+def test_lan_ports_are_read_by_column():
+    lan = parse.parse_lan(_fixture("lanstatistics.html"))
+    assert sorted(lan.ports) == [1, 2, 3, 4]
+    port = lan.ports[1]
+    assert port.state == "up"
+    assert port.speed_bps == 1_000_000_000
+    assert (port.rx_bytes, port.tx_bytes) == (3485318894, 4012978506)
+    assert (port.rx_packets, port.tx_packets) == (565528719, 800263078)
+    assert (port.rx_errors, port.tx_errors, port.rx_dropped, port.tx_dropped) == (
+        0,
+        0,
+        0,
+        0,
+    )
+    for number in (2, 3, 4):
+        assert lan.ports[number].state == "down"
+        assert lan.ports[number].rx_bytes == 0
+
+
+def test_lan_counters_are_not_the_ipv4_ones_above_them():
+    """The page's IPv4 Statistics table repeats "Transmit Packets" earlier on.
+
+    Reading the label anywhere on the page would give port 1 the IPv4 value
+    797456538; the port's own column holds 800263078.
+    """
+    assert parse.parse_lan(_fixture("lanstatistics.html")).ports[1].tx_packets == (
+        800263078
+    )
+
+
+def test_wifi_bands_are_read_by_column():
+    wifi = parse.parse_lan(_fixture("lanstatistics.html")).wifi
+    assert sorted(wifi) == ["2_4ghz", "5ghz"]
+    assert wifi["2_4ghz"].tx_bytes == 270176790
+    assert wifi["5ghz"].tx_bytes == 810545786
+    assert wifi["5ghz"].rx_bytes == 0
+    assert wifi["5ghz"].rx_errors == 3245
+    assert wifi["2_4ghz"].tx_packets == 4408261
+
+
+def test_lan_degrades_to_empty_on_unfamiliar_markup():
+    lan = parse.parse_lan("<html><body><p>maintenance</p></body></html>")
+    assert lan.ports == {}
+    assert lan.wifi == {}
+
+
+def test_a_lan_value_that_is_not_a_number_reads_none():
+    html = _fixture("lanstatistics.html").replace(
+        '<td class="col2">3485318894</td>', '<td class="col2">n/a</td>'
+    )
+    lan = parse.parse_lan(html)
+    assert lan.ports[1].rx_bytes is None
+    assert lan.ports[1].tx_bytes == 4012978506
+
+
+def _lan_page(columns: list[str], rows: dict[str, list[int]]) -> str:
+    head = "".join(f"<th>{c}</th>" for c in columns)
+    body = "".join(
+        f"<tr><td>{label}</td>" + "".join(f"<td>{v}</td>" for v in values) + "</tr>"
+        for label, values in rows.items()
+    )
+    return (
+        "<h2>LAN Ethernet Statistics</h2><table>"
+        f"<tr><th>&nbsp;</th>{head}</tr>{body}</table>"
+        "<h2>Help</h2><p>Transmit Bytes: what the gateway sent.</p>"
+    )
+
+
+@settings(derandomize=True, deadline=None)
+@given(
+    st.lists(st.integers(1, 8), min_size=1, max_size=8, unique=True),
+    st.data(),
+)
+def test_every_port_column_round_trips(ports, data):
+    """Whatever the port numbers and counter values, each lands on its port."""
+    values = {
+        label: data.draw(
+            st.lists(st.integers(0, 2**64), min_size=len(ports), max_size=len(ports))
+        )
+        for label in ("Receive Bytes", "Transmit Bytes", "Receive Errors")
+    }
+    lan = parse.parse_lan(_lan_page([f"Port {n}" for n in ports], values))
+    assert sorted(lan.ports) == sorted(ports)
+    for index, number in enumerate(ports):
+        assert lan.ports[number].rx_bytes == values["Receive Bytes"][index]
+        assert lan.ports[number].tx_bytes == values["Transmit Bytes"][index]
+        assert lan.ports[number].rx_errors == values["Receive Errors"][index]
+        assert lan.ports[number].tx_packets is None

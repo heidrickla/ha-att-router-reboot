@@ -303,6 +303,16 @@ def test_model_and_broadband_are_read_from_the_real_pages():
     assert stats.connection_up is True
 
 
+def test_the_home_network_page_is_read_from_its_own_path():
+    session = _Session(
+        pages=[(200, _fixture("lanstatistics.html"))], post_result=(200, "")
+    )
+    stats = asyncio.run(_client(session).async_get_lan())
+    assert stats.ports[1].tx_bytes == 4012978506
+    assert stats.wifi["5ghz"].tx_bytes == 810545786
+    assert session.gets[-1].endswith("/cgi-bin/lanstatistics.ha")
+
+
 def test_reboot_replays_the_restart_form():
     login = _fixture("restart_login.html")
     session = _Session(

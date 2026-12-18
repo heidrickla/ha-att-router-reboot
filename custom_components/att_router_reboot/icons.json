@@ -18,6 +18,30 @@
       },
       "tx_errors": {
         "default": "mdi:alert-circle-outline"
+      },
+      "lan_port_rx_bytes": {
+        "default": "mdi:download-network"
+      },
+      "lan_port_tx_bytes": {
+        "default": "mdi:upload-network"
+      },
+      "lan_port_rx_rate": {
+        "default": "mdi:ethernet"
+      },
+      "lan_port_tx_rate": {
+        "default": "mdi:ethernet"
+      },
+      "wifi_rx_bytes": {
+        "default": "mdi:download-network"
+      },
+      "wifi_tx_bytes": {
+        "default": "mdi:upload-network"
+      },
+      "wifi_rx_rate": {
+        "default": "mdi:wifi"
+      },
+      "wifi_tx_rate": {
+        "default": "mdi:wifi"
       }
     }
   },

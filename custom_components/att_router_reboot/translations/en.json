@@ -93,17 +93,19 @@
   "options": {
     "step": {
       "init": {
-        "title": "Automatic reboot schedule",
-        "description": "Optionally reboot the gateway on a schedule. The button and the reboot action stay available regardless. A scheduled reboot is skipped if the gateway has only just come up.",
+        "title": "Gateway options",
+        "description": "Optionally reboot the gateway on a schedule, and read its LAN port and Wi-Fi statistics. The button and the reboot action stay available regardless. A scheduled reboot is skipped if the gateway has only just come up.",
         "data": {
           "schedule": "Schedule",
           "schedule_time": "Time of day",
-          "schedule_weekday": "Day of week"
+          "schedule_weekday": "Day of week",
+          "lan_statistics": "Home network statistics"
         },
         "data_description": {
           "schedule": "How often to reboot automatically. Off leaves rebooting entirely to the button, the action, or your own automations.",
           "schedule_time": "Local time at which the reboot runs.",
-          "schedule_weekday": "Used only for a weekly schedule."
+          "schedule_weekday": "Used only for a weekly schedule.",
+          "lan_statistics": "Adds received and sent data and throughput for each LAN port and Wi-Fi band. The gateway takes about 12 seconds to build that page, so it is read on each poll only while this is on."
         }
       }
     }
@@ -158,6 +160,30 @@
       },
       "tx_errors": {
         "name": "Transmit errors"
+      },
+      "lan_port_rx_bytes": {
+        "name": "LAN port {port} data received"
+      },
+      "lan_port_tx_bytes": {
+        "name": "LAN port {port} data sent"
+      },
+      "lan_port_rx_rate": {
+        "name": "LAN port {port} receive throughput"
+      },
+      "lan_port_tx_rate": {
+        "name": "LAN port {port} send throughput"
+      },
+      "wifi_rx_bytes": {
+        "name": "Wi-Fi {band} data received"
+      },
+      "wifi_tx_bytes": {
+        "name": "Wi-Fi {band} data sent"
+      },
+      "wifi_rx_rate": {
+        "name": "Wi-Fi {band} receive throughput"
+      },
+      "wifi_tx_rate": {
+        "name": "Wi-Fi {band} send throughput"
       }
     },
     "binary_sensor": {

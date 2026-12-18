@@ -34,11 +34,13 @@ from .api import (
 from .const import (
     CONF_ACCESS_CODE,
     CONF_ADVANCED,
+    CONF_LAN_STATISTICS,
     CONF_SCHEDULE,
     CONF_SCHEDULE_TIME,
     CONF_SCHEDULE_WEEKDAY,
     CONF_VERIFY_SSL,
     DEFAULT_HOST,
+    DEFAULT_LAN_STATISTICS,
     DEFAULT_SCHEDULE,
     DEFAULT_SCHEDULE_TIME,
     DEFAULT_SCHEDULE_WEEKDAY,
@@ -337,13 +339,20 @@ class AttRouterConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class AttRouterOptionsFlow(OptionsFlow):
-    """The optional built-in reboot schedule."""
+    """The optional built-in reboot schedule, and the home network statistics."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(data=_schedule_options(user_input))
-        return self.async_show_form(
-            step_id="init", data_schema=_schedule_schema(self.config_entry.options)
+        current = self.config_entry.options
+        schema = _schedule_schema(current).extend(
+            {
+                vol.Required(
+                    CONF_LAN_STATISTICS,
+                    default=current.get(CONF_LAN_STATISTICS, DEFAULT_LAN_STATISTICS),
+                ): selector.BooleanSelector()
+            }
         )
+        return self.async_show_form(step_id="init", data_schema=schema)
