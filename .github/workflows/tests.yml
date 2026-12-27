@@ -66,12 +66,19 @@ jobs:
       - run: python -m mypy custom_components/att_router_reboot
       - run: python tools/validate_local.py
 
-  hassfest-hacs:
+  # Two jobs: each action takes 10 to 25 s, and one after the other they were the whole run.
+  hassfest:
     if: github.server_url == 'https://github.com'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: home-assistant/actions/hassfest@cd6f3635a740c84d8a14f6121a90068b8ece6bf6 # master
+
+  hacs:
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main
         with:
           category: integration
